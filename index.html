@@ -2106,7 +2106,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v24</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v25</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -2198,6 +2198,7 @@
           <span class="hud-pill-val" id="hud-kills">0</span>
         </div>
         <button type="button" id="btn-mute" aria-label="ミュート切替" title="ミュート切替"></button>
+        <button type="button" id="btn-quit" class="btn-secondary" style="padding:6px 10px;">やめる</button>
       </div>
     </header>
 
@@ -4545,6 +4546,9 @@
     showScreen('title');
   });
 
+  document.getElementById('btn-quit').addEventListener('click', () => {
+    if (state === 'playing') finishGame();
+  });
   btnMute.addEventListener('click', (e) => {
     e.stopPropagation();
     SFX.muted = !SFX.muted;
@@ -4946,8 +4950,11 @@
     const canonLen = Math.max(1, cur.data.matcher.canonical().length);
     const totalMs = TG.curLastKeyAt > 0 ? (TG.curLastKeyAt - (TG.curStartAt || TG.curLastKeyAt)) : (nowD - (TG.curStartAt || nowD));
     let react, removeMs;
-    if (canonLen <= 1) react = totalMs <= 900 ? 'explode' : totalMs <= 1800 ? 'falling' : 'spinning';
-    else react = totalMs <= canonLen * 240 + 160 ? 'explode' : totalMs <= canonLen * 480 + 200 ? 'falling' : 'spinning';
+    const RT = { beginner: { one: [1800, 3500], per: [520, 1050], pad: [250, 400] },
+                 normal:   { one: [1300, 2600], per: [360, 720],  pad: [200, 300] },
+                 expert:   { one: [900, 1800],  per: [240, 480],  pad: [160, 200] } }[TG.guide] || { one: [1300, 2600], per: [360, 720], pad: [200, 300] };
+    if (canonLen <= 1) react = totalMs <= RT.one[0] ? 'explode' : totalMs <= RT.one[1] ? 'falling' : 'spinning';
+    else react = totalMs <= canonLen * RT.per[0] + RT.pad[0] ? 'explode' : totalMs <= canonLen * RT.per[1] + RT.pad[1] ? 'falling' : 'spinning';
     if (react === 'explode') { cur.el.classList.add('explode'); spawnTgShards(cur); SFX.playWoodCrack(); removeMs = 620; }
     else if (react === 'falling') { cur.el.classList.add('falling'); setTimeout(() => SFX.playClank(), 110); removeMs = 840; }
     else { cur.el.classList.add('spinning'); SFX.playClank(); removeMs = 900; }
