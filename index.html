@@ -2038,6 +2038,49 @@
     :root { --max-w: 1080px; }
     #screen-opening .op-dragon-wrap { width: min(68%, 540px); }
   }
+
+  /* v27: profile form buttons keep their natural width so the input is not crushed */
+  .profile-add .btn-secondary { width: auto; flex: none; padding: 9px 18px; font-size: 14px; }
+  /* v27: word/kana romaji plate sits in the middle of the target, larger */
+  .tg-face.man.unitface .tg-text { bottom: auto; top: 50%; transform: translate(-50%, -50%); font-size: 27px; padding: 2px 10px; }
+  /* v27: bullet tracer and impact burst in target mode */
+  .tg-tracer { position: absolute; height: 3px; margin-top: -1.5px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(255,240,190,0), #ffe9a8 30%, #fff6d8); border-radius: 2px; box-shadow: 0 0 6px rgba(255,210,90,.9); z-index: 40; pointer-events: none; animation: tg-tracer-fade .14s ease-out forwards; }
+  @keyframes tg-tracer-fade { from { opacity: 1; } to { opacity: 0; } }
+  .tg-burst { position: absolute; width: 0; height: 0; z-index: 41; pointer-events: none; }
+  .tg-burst span { position: absolute; left: 0; top: 0; width: 9px; height: 3px; margin: -1.5px 0 0 -2px; background: #ffd76a; border-radius: 2px; box-shadow: 0 0 4px rgba(255,190,60,.9); transform: rotate(var(--a)) translateX(4px); animation: tg-spark .26s ease-out forwards; }
+  @keyframes tg-spark { to { transform: rotate(var(--a)) translateX(26px) scale(.4); opacity: 0; } }
+  /* v27: bigger characters and sentence target on wide (PC) stages */
+  @media (min-width: 700px) {
+    .enemy-body-wrap { width: 150px; height: 170px; }
+    .enemy.is-boss .enemy-body-wrap { width: 230px; height: 250px; }
+    .enemy-shadow { width: 74px; height: 14px; }
+    #player-wrap { width: 170px; height: 198px; }
+    .tg-target.wide .tg-face { width: min(88vw, 680px); height: 84px; }
+    .tg-target.wide .tg-text { font-size: 22px; }
+  }
+
+  /* v28: width tiers per device size */
+  @media (min-width: 700px) { :root { --max-w: 880px; } }
+  @media (min-width: 1200px) { :root { --max-w: 1280px; } }
+  @media (min-width: 1600px) { :root { --max-w: 1440px; } }
+  @media (min-width: 1200px) {
+    .enemy-body-wrap { width: 180px; height: 204px; }
+    .enemy.is-boss .enemy-body-wrap { width: 276px; height: 300px; }
+    .enemy-shadow { width: 92px; height: 16px; }
+    #player-wrap { width: 204px; height: 238px; }
+  }
+  /* v28: sunset backdrop outside the app column instead of near-black */
+  body { background: radial-gradient(1200px 620px at 50% 70%, rgba(255,170,60,.30), rgba(255,170,60,0) 62%), linear-gradient(180deg, #24102e 0%, #4a1e24 40%, #7a3418 72%, #2a1408 100%); background-attachment: fixed; }
+  #app { box-shadow: 0 0 60px rgba(0,0,0,.55); }
+  /* v28: display-size setting overrides */
+  body[data-disp="big"] { --max-w: 1560px; }
+  body[data-disp="std"] { --max-w: 480px; }
+  body[data-disp="std"] .enemy-body-wrap { width: 94px; height: 106px; }
+  body[data-disp="std"] .enemy.is-boss .enemy-body-wrap { width: 144px; height: 156px; }
+  body[data-disp="std"] #player-wrap { width: 106px; height: 124px; }
+  body[data-disp="std"] .tg-target.wide .tg-face { width: min(88vw, 430px); height: 64px; }
+  body[data-disp="std"] .tg-target.wide .tg-text { font-size: 16.5px; }
+  .tg-face.man.unitface .tg-main { font-size: 30px; }
 </style>
   <link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
 </head>
@@ -2118,7 +2161,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v26</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v28</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -2161,6 +2204,7 @@
           <label class="set-row"><span>ボイス</span><input type="range" id="set-voice" min="0" max="1" step="0.05"></label>
           <div class="set-row"><span>振動</span><button type="button" id="set-vib" class="btn-secondary set-vib-btn">ON</button></div>
           <div class="set-row"><span>オープニング</span><button type="button" id="set-op" class="btn-secondary set-vib-btn">ON</button></div>
+          <div class="set-row"><span>画面サイズ</span><button type="button" id="set-disp" class="btn-secondary set-vib-btn">自動</button></div>
           <button type="button" id="btn-voice-test" class="btn-secondary">ボイスを聞く</button>
           <button type="button" id="btn-settings-close" class="btn-primary">閉じる</button>
         </div>
@@ -3125,9 +3169,9 @@
     const num = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
     try {
       const raw = localStorage.getItem('gunman2_settings_v1');
-      if (raw) { const p = JSON.parse(raw); return { bgm: num(p.bgm, 0.5), sfx: num(p.sfx, 0.9), voice: num(p.voice, 1), vib: p.vib === 0 ? 0 : 1, op: p.op === 0 ? 0 : 1 }; }
+      if (raw) { const p = JSON.parse(raw); return { bgm: num(p.bgm, 0.5), sfx: num(p.sfx, 0.9), voice: num(p.voice, 1), vib: p.vib === 0 ? 0 : 1, op: p.op === 0 ? 0 : 1, disp: (p.disp === 1 || p.disp === 2) ? p.disp : 0 }; }
     } catch (e) {}
-    return { bgm: 0.5, sfx: 0.9, voice: 1, vib: 1, op: 1 };
+    return { bgm: 0.5, sfx: 0.9, voice: 1, vib: 1, op: 1, disp: 0 };
   }
   function saveAudioSettings(st) { try { localStorage.setItem('gunman2_settings_v1', JSON.stringify(st)); } catch (e) {} }
 
@@ -3211,12 +3255,19 @@
   const setVoiceEl = document.getElementById('set-voice');
   const setVibEl = document.getElementById('set-vib');
   const setOpEl = document.getElementById('set-op');
+  const setDispEl = document.getElementById('set-disp');
+  const DISP_MODES = ['auto', 'big', 'std'];
+  const DISP_LABELS = ['自動', '大きめ', '標準'];
+  function applyDisp() { document.body.dataset.disp = DISP_MODES[SFX.settings.disp || 0]; }
+  applyDisp();
   function syncSettingsUI() {
     setBgmEl.value = SFX.settings.bgm;
     setSfxEl.value = SFX.settings.sfx;
     setVoiceEl.value = SFX.settings.voice;
     setVibEl.textContent = SFX.settings.vib === 0 ? 'OFF' : 'ON';
     setOpEl.textContent = SFX.settings.op === 0 ? 'OFF' : 'ON';
+    setDispEl.textContent = DISP_LABELS[SFX.settings.disp || 0];
+    applyDisp();
   }
   document.getElementById('btn-settings').addEventListener('click', () => { syncSettingsUI(); settingsModal.classList.add('open'); });
   document.getElementById('btn-settings-close').addEventListener('click', () => settingsModal.classList.remove('open'));
@@ -3233,6 +3284,11 @@
   });
   setOpEl.addEventListener('click', () => {
     SFX.settings.op = SFX.settings.op === 0 ? 1 : 0;
+    saveAudioSettings(SFX.settings);
+    syncSettingsUI();
+  });
+  setDispEl.addEventListener('click', () => {
+    SFX.settings.disp = ((SFX.settings.disp || 0) + 1) % 3;
     saveAudioSettings(SFX.settings);
     syncSettingsUI();
   });
@@ -4833,7 +4889,10 @@
     el.style.bottom = slot.bottom + '%';
     el.style.translate = '-50% 0';
     el.style.zIndex = '10';
-    el.style.setProperty('--sc', slot.scale);
+    let wf = Math.min(1.9, Math.max(1, (tgStageEl.clientWidth || 0) / 620));
+    if (document.body.dataset.disp === 'std') wf = 1;
+    else if (document.body.dataset.disp === 'big') wf = Math.min(2.1, wf * 1.15);
+    el.style.setProperty('--sc', slot.scale * wf);
     tgSlotsEl.appendChild(el);
     TG.spawnSeq = (TG.spawnSeq || 0) + 1;
     TG.targets.push({ data, el, dead: false, slot: slotIdx, seq: TG.spawnSeq });
@@ -5031,6 +5090,33 @@
     tgTargetDown();
   }
 
+  function tgShootFx(target) {
+    const stage = target.el.parentElement;
+    if (!stage) return;
+    const sr = stage.getBoundingClientRect();
+    const face = target.el.querySelector('.tg-face');
+    if (!face) return;
+    const fr = face.getBoundingClientRect();
+    const x1 = sr.width / 2, y1 = sr.height - 6;
+    const x2 = fr.left - sr.left + fr.width / 2, y2 = fr.top - sr.top + fr.height / 2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const tr = document.createElement('div');
+    tr.className = 'tg-tracer';
+    tr.style.left = x1 + 'px'; tr.style.top = y1 + 'px';
+    tr.style.width = len + 'px'; tr.style.transform = 'rotate(' + ang + 'deg)';
+    stage.appendChild(tr);
+    setTimeout(() => tr.remove(), 140);
+    const burst = document.createElement('div');
+    burst.className = 'tg-burst';
+    burst.style.left = x2 + 'px'; burst.style.top = y2 + 'px';
+    let html = '';
+    for (let i = 0; i < 7; i++) { const a = Math.round((i / 7) * 360 + Math.random() * 24); html += '<span style="--a:' + a + 'deg"></span>'; }
+    burst.innerHTML = html;
+    stage.appendChild(burst);
+    setTimeout(() => burst.remove(), 260);
+  }
   function tgProcessChar(ch) {
     if (TG.finished || state !== 'target') return;
     if (TG.awaitEnter) return;
@@ -5047,6 +5133,7 @@
       TG.curLastKeyAt = nowK;
       TG.curKeys++;
       SFX.playShot();
+      tgShootFx(cur);
       const face = cur.el.querySelector('.tg-face');
       if (face) { face.classList.add('flash'); setTimeout(() => face.classList.remove('flash'), 60); }
       if (res === 'word') {
