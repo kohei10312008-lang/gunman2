@@ -1,0 +1,16 @@
+{
+  "name": "タイピングガンマン2",
+  "short_name": "ガンマン2",
+  "description": "ウエスタン風タイピングゲーム（決闘モード＆特打式・的撃ちモード）",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#241608",
+  "theme_color": "#3a2410",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
