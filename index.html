@@ -2101,7 +2101,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v22</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v23</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -2946,7 +2946,12 @@
       const t0 = this.ctx.currentTime;
       for (let i = 0; i < 6; i++) this.click_(t0 + i * 0.055, 0.10, 2600 - i * 130);
       this.click_(t0 + 0.42, 0.22, 1500);
-      this.tone(190, t0 + 0.42, 0.07, 'square', 0.05);
+      const ro = this.ctx.createOscillator(), rg = this.ctx.createGain();
+      ro.type = 'square'; ro.frequency.setValueAtTime(190, t0 + 0.42);
+      rg.gain.setValueAtTime(0.05, t0 + 0.42);
+      rg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.49);
+      ro.connect(rg).connect(this.sfxBus);
+      ro.start(t0 + 0.42); ro.stop(t0 + 0.51);
     },
     playWoodCrack() {
       const ctx = this.ensure();
@@ -3740,7 +3745,7 @@
     renderChamber();
     if (shotsFired >= 6) {
       shotsFired = 0;
-      SFX.playReload();
+      try { SFX.playReload(); } catch (e) {}
       fxStopUntil = Math.max(fxStopUntil, performance.now() + 850);
       const sr = stageEl.getBoundingClientRect();
       const pr = playerSvg.getBoundingClientRect();
@@ -3799,6 +3804,11 @@
 
   function defeatEnemy(enemy) {
     enemy.dying = true;
+    enemy.el.classList.add('dying');
+    setTimeout(() => {
+      enemy.el.remove();
+      enemies = enemies.filter(e => e.id !== enemy.id);
+    }, 520);
     fxStopUntil = Math.max(fxStopUntil, performance.now() + (enemy.isBoss ? 150 : 70));
     if (enemy.isBoss) fxSlowUntil = performance.now() + 900;
     vib(enemy.isBoss ? [45, 40, 45] : 15);
@@ -3837,12 +3847,6 @@
     score += totalGain;
     triggerPlayerShootAnim();
     spawnBulletTrail(enemy);
-
-    enemy.el.classList.add('dying');
-    setTimeout(() => {
-      enemy.el.remove();
-      enemies = enemies.filter(e => e.id !== enemy.id);
-    }, 520);
 
     // Level up every 10 kills
     if (kills > 0 && kills % 10 === 0) {
