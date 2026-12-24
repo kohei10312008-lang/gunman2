@@ -2015,6 +2015,12 @@
   #screen-target:has(#tg-word-board.on) #tg-stage { min-height: 148px; }
 
   .ver-label { margin-top: 10px; font-size: 10.5px; letter-spacing: .08em; color: rgba(255,225,174,.55); text-align: left; }
+
+  /* ===== PC wide layout (v22): widen the play field on wide screens ===== */
+  @media (min-width: 700px) {
+    :root { --max-w: 1080px; }
+    #screen-opening .op-dragon-wrap { width: min(68%, 540px); }
+  }
 </style>
   <link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
 </head>
@@ -2095,7 +2101,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v21</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v22</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
