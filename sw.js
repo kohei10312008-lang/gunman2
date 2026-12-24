@@ -1,5 +1,5 @@
-/* タイピングガンマン2 Service Worker (v23) */
-const CACHE = 'gunman2-v23';
+/* タイピングガンマン2 Service Worker (v24) */
+const CACHE = 'gunman2-v24';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
