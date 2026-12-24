@@ -354,6 +354,18 @@
   }
 
   /* HUD */
+  #btn-quit, #btn-tg-quit { width: auto; padding: 3px 8px; font-size: 11px; letter-spacing: 0; border-width: 1px; border-radius: 8px; flex-shrink: 0; }
+  @media (max-width: 480px) {
+    #screen-game .hud { padding: 6px 6px; gap: 4px; }
+    #screen-game .hud-stats { gap: 4px; }
+    #screen-game .hud-pill { min-width: 42px !important; padding: 2px 4px; }
+    #screen-game .hud-stats .hud-pill:nth-child(3) { min-width: 60px !important; }
+    #screen-game .hud-pill-val { font-size: 15px; }
+    #screen-game .heart-slot { width: 15px; height: 15px; }
+    #screen-game .heart-slot svg { width: 15px; height: 15px; }
+    #btn-mute { width: 26px; height: 26px; }
+    #btn-quit { padding: 3px 6px; }
+  }
   .hud {
     position: relative;
     z-index: 30;
@@ -441,12 +453,12 @@
     background: rgba(255, 235, 190, 0.08);
     border: 1px solid rgba(245, 185, 66, 0.35);
     border-radius: 7px;
-    padding: 2px 7px;
-    min-width: 54px;
+    padding: 3px 8px;
+    min-width: 58px;
   }
 
   .hud-pill-label {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.5px;
     color: var(--gold);
     font-weight: 700;
@@ -454,7 +466,7 @@
   }
 
   .hud-pill-val {
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 900;
     color: #fff;
     line-height: 1.2;
@@ -2106,7 +2118,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v25</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v26</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -2198,7 +2210,7 @@
           <span class="hud-pill-val" id="hud-kills">0</span>
         </div>
         <button type="button" id="btn-mute" aria-label="ミュート切替" title="ミュート切替"></button>
-        <button type="button" id="btn-quit" class="btn-secondary" style="padding:6px 10px;">やめる</button>
+        <button type="button" id="btn-quit" class="btn-secondary btn-quit">やめる</button>
       </div>
     </header>
 
@@ -2451,7 +2463,7 @@
           <span class="hud-pill-label">SCORE</span>
           <span class="hud-pill-val" id="tg-hud-score">0</span>
         </div>
-        <button type="button" id="btn-tg-quit" class="btn-secondary" style="padding:6px 10px;">やめる</button>
+        <button type="button" id="btn-tg-quit" class="btn-secondary btn-quit">やめる</button>
       </div>
     </header>
     <div id="tg-word-board"></div>
@@ -4573,6 +4585,7 @@
     document.getElementById('btn-profile-add-ok').textContent = p ? '変更' : '追加';
     profileAddEl.style.display = 'flex';
     profileNameInput.focus();
+    profileNameInput.select();
   }
   function renderProfiles() {
     profileChipsEl.innerHTML = '';
@@ -4626,6 +4639,7 @@
     saveProfiles();
     renderProfiles();
   }
+  profileNameInput.addEventListener('click', () => profileNameInput.select());
   document.getElementById('btn-profile-add-ok').addEventListener('click', () => {
     const name = (profileNameInput.value || '').trim().slice(0, 8);
     if (!name) return;
@@ -4788,7 +4802,7 @@
     for (const p of parts) tgSpawn(p);
   }
   function tgDesired() { return tgSlotConfig().count; }
-  function tgFirstStanding() { for (const t of TG.targets) if (!t.dead) return t; return null; }
+  function tgFirstStanding() { let best = null; for (const t of TG.targets) if (!t.dead && (best === null || t.seq < best.seq)) best = t; return best; }
   function tgTopUp() {
     if (TG.stage === 'word') { if (!TG.targets.some(t => !t.dead)) tgSpawnWordSet(); return; }
     if (TG.stage === 'kana') { if (!TG.targets.some(t => !t.dead)) tgSpawnKanaSet(); return; }
@@ -4821,8 +4835,8 @@
     el.style.zIndex = '10';
     el.style.setProperty('--sc', slot.scale);
     tgSlotsEl.appendChild(el);
-    TG.targets.push({ data, el, dead: false, slot: slotIdx });
-    TG.targets.sort((a, b) => a.slot - b.slot);
+    TG.spawnSeq = (TG.spawnSeq || 0) + 1;
+    TG.targets.push({ data, el, dead: false, slot: slotIdx, seq: TG.spawnSeq });
   }
 
   function tgRenderHud() {
