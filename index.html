@@ -2190,7 +2190,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v34</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v35</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -4959,7 +4959,7 @@
       card.innerHTML = `
         <div class="badge-medal">${got ? def.icon : '？'}</div>
         <div class="badge-name">${def.name}</div>
-        <div class="badge-desc">${def.desc}</div>
+        <div class="badge-desc">${got ? def.desc : "？？？"}</div>
         <div class="badge-state">${got ? '獲得済み' : '未獲得'}</div>`;
       badgeGrid.appendChild(card);
     }
@@ -5938,7 +5938,7 @@
 </style>
 <script>
 (function () {
-  var VER = 34;
+  var VER = 35;
   function check() {
     if (!('fetch' in window)) return;
     fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
