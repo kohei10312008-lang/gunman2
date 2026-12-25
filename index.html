@@ -2098,6 +2098,18 @@
   .kb-key.space { font-weight: 700; }
   /* v31: the tap-to-type input bars are hidden; the stage tap and game start keep focus */
   #tg-input, #type-input { height: 2px !important; opacity: 0; border: none !important; padding: 0 !important; pointer-events: none; background: transparent !important; box-shadow: none !important; }
+
+  /* v34: badge detail modal and count */
+  .badge-count { text-align: center; font-size: 13px; font-weight: 800; color: #a06a2c; margin: 2px 0 8px; }
+  .badge-card { cursor: pointer; }
+  .badge-detail-card { text-align: center; max-width: 340px; }
+  .badge-detail-medal { width: 120px; height: 120px; margin: 6px auto 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 900; color: #7a5a20; background: radial-gradient(circle at 35% 30%, #e8e0cc, #b8ab8d); border: 4px solid #8a7a55; }
+  .badge-detail-medal.got { color: #5d3a05; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5b942 70%, #d98a16); border-color: #a86e0c; box-shadow: 0 0 24px rgba(245,185,66,.65); }
+  .badge-detail-name { font-size: 22px; font-weight: 900; color: #40260d; }
+  .badge-detail-state { display: inline-block; margin: 6px 0 10px; padding: 3px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: #d8cfba; color: #6b5a3a; }
+  .badge-detail-state.got { background: #f5b942; color: #40260d; }
+  .badge-detail-condlabel { font-size: 11px; font-weight: 800; letter-spacing: .15em; color: #a06a2c; }
+  .badge-detail-cond { font-size: 16px; font-weight: 700; color: #40260d; margin: 2px 0 16px; }
 </style>
   <link href="https://fonts.googleapis.com/css2?family=Rye&display=swap" rel="stylesheet">
 </head>
@@ -2178,7 +2190,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v33</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v34</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -2663,6 +2675,7 @@
     <div class="sub-card">
       <div class="result-sub">ACHIEVEMENTS</div>
       <h2 class="result-title">バッジ</h2>
+      <div id="badge-count" class="badge-count"></div>
       <div id="badge-grid" class="badge-grid"></div>
       <button type="button" class="btn-secondary btn-back">タイトルへ</button>
     </div>
@@ -2691,6 +2704,16 @@
 
 </div>
 
+  <div id="modal-badge" class="modal-overlay">
+    <div class="modal-card badge-detail-card">
+      <div class="badge-detail-medal" id="badge-detail-medal">？</div>
+      <div class="badge-detail-name" id="badge-detail-name"></div>
+      <div class="badge-detail-state" id="badge-detail-state"></div>
+      <div class="badge-detail-condlabel">獲得条件</div>
+      <div class="badge-detail-cond" id="badge-detail-cond"></div>
+      <button type="button" class="btn-primary" id="btn-badge-close">閉じる</button>
+    </div>
+  </div>
 <script>
 (() => {
   'use strict';
@@ -4221,7 +4244,10 @@
       showLevelUpBanner(level);
       if (level >= 5) unlockBadge('level5');
       if (level >= 10) unlockBadge('level10');
+      if (level >= 15) unlockBadge('level15');
+      if (level >= 20) unlockBadge('level20');
       if (level === 5 && hp >= MAX_HP) unlockBadge('nodamage5');
+      if (level === 10 && hp >= MAX_HP) unlockBadge('nodamage10');
 
       // Boss every 5 levels
       if (level % 5 === 0 && level > lastBossLevel && !bossActive && !pendingBoss) {
@@ -4533,9 +4559,19 @@
 
     stats.games++;
     saveStats();
+    if (stats.games >= 5) unlockBadge('games5');
+    if (stats.games >= 20) unlockBadge('games20');
+    if (stats.games >= 50) unlockBadge('games50');
+    if (score >= 1000) unlockBadge('score1000');
     if (score >= 3000) unlockBadge('score3000');
+    if (score >= 5000) unlockBadge('score5000');
     if (score >= 10000) unlockBadge('score10000');
+    if (score >= 20000) unlockBadge('score20000');
+    if (score >= 30000) unlockBadge('score30000');
+    if (score >= 50000) unlockBadge('score50000');
+    if (totalTyped >= 50 && accuracy >= 80) unlockBadge('acc80');
     if (totalTyped >= 50 && accuracy >= 90) unlockBadge('accuracy90');
+    if (totalTyped >= 100 && accuracy >= 95) unlockBadge('accuracy95');
     resultSnapshot = { score, level, kills, date: new Date().toISOString().slice(0, 10) };
     setupResultRanking();
 
@@ -4713,28 +4749,93 @@
   }
 
   const BADGE_DEFS = [
-    { id: 'first1',    icon: '撃', name: 'はじめの一撃',   desc: '初めて敵を倒す' },
-    { id: 'kills50',   icon: '狩', name: '荒野の狩人',     desc: '累計50体撃破' },
-    { id: 'kills200',  icon: '鬼', name: '鬼ガンマン',     desc: '累計200体撃破' },
-    { id: 'combo10',   icon: '連', name: '連続ヒット',     desc: '10コンボ達成' },
-    { id: 'combo30',   icon: '疾', name: '疾風怒濤',       desc: '30コンボ達成' },
-    { id: 'combo50',   icon: '嵐', name: '嵐のガンマン',   desc: '50コンボ達成' },
-    { id: 'level5',    icon: '昇', name: '中堅ガンマン',   desc: 'レベル5到達' },
-    { id: 'level10',   icon: '頂', name: '荒野の頂',       desc: 'レベル10到達' },
-    { id: 'boss1',     icon: '竜', name: 'ドラゴンスレイヤー', desc: 'ボス（ドラゴン）を倒す' },
-    { id: 'boss3',     icon: '屠', name: '竜屠り',         desc: 'ボスを累計3体倒す' },
-    { id: 'score3000', icon: '賞', name: '賞金稼ぎ',       desc: '1ゲームで3,000点' },
-    { id: 'score10000',icon: '王', name: '賞金王',         desc: '1ゲームで10,000点' },
-    { id: 'accuracy90',icon: '狙', name: '百発百中',       desc: '正解率90%以上（50打鍵以上）' },
-    { id: 'nodamage5', icon: '盾', name: '鉄壁',           desc: 'HP満タンのままレベル5到達' },
-    { id: 'tg_first',   icon: '的', name: '的撃ちデビュー', desc: '的撃ちで初めて的を倒す', group: 'target' },
-    { id: 'tg_ta20',    icon: '速', name: '早撃ち',         desc: 'タイムアタックで20枚', group: 'target' },
-    { id: 'tg_ta35',    icon: '風', name: '疾風の撃ち手',   desc: 'タイムアタックで35枚', group: 'target' },
-    { id: 'tg_c20_60',  icon: '分', name: '1分切り',        desc: '20枚チャレンジを60秒以内', group: 'target' },
-    { id: 'tg_c20_40',  icon: '瞬', name: '瞬撃',           desc: '20枚チャレンジを40秒以内', group: 'target' },
-    { id: 'tg_sv20',    icon: '耐', name: 'サバイバー',     desc: 'サバイバルで20枚', group: 'target' },
-    { id: 'tg_sv40',    icon: '王', name: '的撃ち王',       desc: 'サバイバルで40枚', group: 'target' },
-    { id: 'tg_sentence', icon: '文', name: '短文マスター',  desc: '短文を累計50文クリア', group: 'target' }
+    { id: 'first1', icon: '撃', name: 'はじめの一撃', desc: '初めて敵を倒す', group: 'duel_b' },
+    { id: 'kills10', icon: '歩', name: 'かけだしガンマン', desc: '累計10体撃破', group: 'duel_b' },
+    { id: 'kills50', icon: '狩', name: '荒野の狩人', desc: '累計50体撃破', group: 'duel_b' },
+    { id: 'combo10', icon: '連', name: '連続ヒット', desc: '10コンボ達成', group: 'duel_b' },
+    { id: 'combo20', icon: '波', name: '波状攻撃', desc: '20コンボ達成', group: 'duel_b' },
+    { id: 'level5', icon: '昇', name: '中堅ガンマン', desc: 'レベル5到達', group: 'duel_b' },
+    { id: 'boss1', icon: '竜', name: 'ドラゴンスレイヤー', desc: 'ボス（ドラゴン）を倒す', group: 'duel_b' },
+    { id: 'score1000', icon: '銅', name: '銅の賞金首', desc: '1ゲームで1,000点', group: 'duel_b' },
+    { id: 'score3000', icon: '賞', name: '賞金稼ぎ', desc: '1ゲームで3,000点', group: 'duel_b' },
+    { id: 'games5', icon: '場', name: '場慣れ', desc: '決闘を5回プレイ', group: 'duel_b' },
+    { id: 'acc80', icon: '的', name: '狙いは正確', desc: '正解率80%以上（50打鍵以上）', group: 'duel_b' },
+    { id: 'kills100', icon: '百', name: '百人斬り', desc: '累計100体撃破', group: 'duel_n' },
+    { id: 'kills200', icon: '鬼', name: '鬼ガンマン', desc: '累計200体撃破', group: 'duel_n' },
+    { id: 'combo30', icon: '疾', name: '疾風怒濤', desc: '30コンボ達成', group: 'duel_n' },
+    { id: 'combo50', icon: '嵐', name: '嵐のガンマン', desc: '50コンボ達成', group: 'duel_n' },
+    { id: 'level10', icon: '頂', name: '荒野の頂', desc: 'レベル10到達', group: 'duel_n' },
+    { id: 'boss3', icon: '屠', name: '竜屠り', desc: 'ボスを累計3体倒す', group: 'duel_n' },
+    { id: 'boss10', icon: '猛', name: '猛竜ハンター', desc: 'ボスを累計10体倒す', group: 'duel_n' },
+    { id: 'score5000', icon: '銀', name: '銀の賞金首', desc: '1ゲームで5,000点', group: 'duel_n' },
+    { id: 'score10000', icon: '王', name: '賞金王', desc: '1ゲームで10,000点', group: 'duel_n' },
+    { id: 'accuracy90', icon: '狙', name: '百発百中', desc: '正解率90%以上（50打鍵以上）', group: 'duel_n' },
+    { id: 'nodamage5', icon: '盾', name: '鉄壁', desc: 'HP満タンのままレベル5到達', group: 'duel_n' },
+    { id: 'games20', icon: '歴', name: '戦歴豊富', desc: '決闘を20回プレイ', group: 'duel_n' },
+    { id: 'kills300', icon: '覇', name: '荒野の覇者', desc: '累計300体撃破', group: 'duel_a' },
+    { id: 'kills500', icon: '千', name: '千人斬り', desc: '累計500体撃破', group: 'duel_a' },
+    { id: 'kills750', icon: '死', name: '死神', desc: '累計750体撃破', group: 'duel_a' },
+    { id: 'kills1000', icon: '万', name: '万を超える者', desc: '累計1,000体撃破', group: 'duel_a' },
+    { id: 'combo75', icon: '旋', name: '旋風', desc: '75コンボ達成', group: 'duel_a' },
+    { id: 'combo100', icon: '絶', name: '絶対連続', desc: '100コンボ達成', group: 'duel_a' },
+    { id: 'combo150', icon: '神', name: '神業', desc: '150コンボ達成', group: 'duel_a' },
+    { id: 'level15', icon: '極', name: '極地', desc: 'レベル15到達', group: 'duel_a' },
+    { id: 'level20', icon: '天', name: '天頂', desc: 'レベル20到達', group: 'duel_a' },
+    { id: 'boss25', icon: '滅', name: '竜滅者', desc: 'ボスを累計25体倒す', group: 'duel_a' },
+    { id: 'boss50', icon: '破', name: '破竜王', desc: 'ボスを累計50体倒す', group: 'duel_a' },
+    { id: 'boss100', icon: '終', name: '終わらせる者', desc: 'ボスを累計100体倒す', group: 'duel_a' },
+    { id: 'score20000', icon: '金', name: '金の賞金首', desc: '1ゲームで20,000点', group: 'duel_a' },
+    { id: 'score30000', icon: '伝', name: '伝説の賞金首', desc: '1ゲームで30,000点', group: 'duel_a' },
+    { id: 'score50000', icon: '夢', name: '夢の賞金首', desc: '1ゲームで50,000点', group: 'duel_a' },
+    { id: 'accuracy95', icon: '鷹', name: '鷹の目', desc: '正解率95%以上（100打鍵以上）', group: 'duel_a' },
+    { id: 'nodamage10', icon: '城', name: '不落の城', desc: 'HP満タンのままレベル10到達', group: 'duel_a' },
+    { id: 'games50', icon: '常', name: '常連ガンマン', desc: '決闘を50回プレイ', group: 'duel_a' },
+    { id: 'tg_first', icon: '的', name: '的撃ちデビュー', desc: '的撃ちで初めて的を倒す', group: 'tg_b' },
+    { id: 'tgHits100', icon: '束', name: '百の的', desc: '的撃ちで累計100枚', group: 'tg_b' },
+    { id: 'tg_ta20', icon: '速', name: '早撃ち', desc: 'タイムアタックで20枚', group: 'tg_b' },
+    { id: 'tg_sv20', icon: '耐', name: 'サバイバー', desc: 'サバイバルで20枚', group: 'tg_b' },
+    { id: 'tg_c20_clear', icon: '完', name: '完走者', desc: '20枚チャレンジを最後まで撃ち切る', group: 'tg_b' },
+    { id: 'tg_sentence10', icon: '句', name: 'ことば集め', desc: '短文を累計10文クリア', group: 'tg_b' },
+    { id: 'kana100', icon: 'か', name: 'かな上手', desc: 'かな段階で累計100枚', group: 'tg_b' },
+    { id: 'word100', icon: 'た', name: '単語ハンター', desc: '単語段階で累計100枚', group: 'tg_b' },
+    { id: 'digit10', icon: '数', name: '数字デビュー', desc: '数字・記号入りを累計10枚', group: 'tg_b' },
+    { id: 'perfect1', icon: '金', name: '金色の的', desc: '金色の的（パーフェクト中）を1枚倒す', group: 'tg_b' },
+    { id: 'tgGames10', icon: '遊', name: '遊び上手', desc: '的撃ちを10回プレイ', group: 'tg_b' },
+    { id: 'tgHits300', icon: '連', name: '三百の的', desc: '的撃ちで累計300枚', group: 'tg_n' },
+    { id: 'tgHits1000', icon: '千', name: '千の的', desc: '的撃ちで累計1,000枚', group: 'tg_n' },
+    { id: 'tg_ta35', icon: '風', name: '疾風の撃ち手', desc: 'タイムアタックで35枚', group: 'tg_n' },
+    { id: 'tg_ta50', icon: '流', name: '流撃ち', desc: 'タイムアタックで50枚', group: 'tg_n' },
+    { id: 'tg_c20_60', icon: '分', name: '1分切り', desc: '20枚チャレンジを60秒以内', group: 'tg_n' },
+    { id: 'tg_sv40', icon: '王', name: '的撃ち王', desc: 'サバイバルで40枚', group: 'tg_n' },
+    { id: 'tg_sentence', icon: '文', name: '短文マスター', desc: '短文を累計50文クリア', group: 'tg_n' },
+    { id: 'letter200', icon: '一', name: '一文字職人', desc: '1文字段階で累計200枚', group: 'tg_n' },
+    { id: 'word500', icon: '語', name: '語彙の達人', desc: '単語段階で累計500枚', group: 'tg_n' },
+    { id: 'digit50', icon: '式', name: '記号使い', desc: '数字・記号入りを累計50枚', group: 'tg_n' },
+    { id: 'perfect10', icon: '輝', name: '輝く的', desc: '金色の的を累計10枚倒す', group: 'tg_n' },
+    { id: 'tgAcc90', icon: '正', name: '正確無比', desc: '的撃ち1ゲームで正解率90%以上（30枚以上）', group: 'tg_n' },
+    { id: 'tgGames50', icon: '通', name: '的撃ち通', desc: '的撃ちを50回プレイ', group: 'tg_n' },
+    { id: 'tgHits3000', icon: '極', name: '三千の的', desc: '的撃ちで累計3,000枚', group: 'tg_a' },
+    { id: 'tg_ta70', icon: '電', name: '電光石火', desc: 'タイムアタックで70枚', group: 'tg_a' },
+    { id: 'tg_ta85', icon: '雷', name: '雷撃', desc: 'タイムアタックで85枚', group: 'tg_a' },
+    { id: 'tg_c20_40', icon: '瞬', name: '瞬撃', desc: '20枚チャレンジを40秒以内', group: 'tg_a' },
+    { id: 'tg_c20_30', icon: '秒', name: '30秒の壁', desc: '20枚チャレンジを30秒以内', group: 'tg_a' },
+    { id: 'tg_sv60', icon: '強', name: '強靭', desc: 'サバイバルで60枚', group: 'tg_a' },
+    { id: 'tg_sv100', icon: '覇', name: 'サバイバル覇者', desc: 'サバイバルで100枚', group: 'tg_a' },
+    { id: 'tg_sv150', icon: '命', name: '命知らず', desc: 'サバイバルで150枚', group: 'tg_a' },
+    { id: 'tg_sentence100', icon: '章', name: '文章家', desc: '短文を累計100文クリア', group: 'tg_a' },
+    { id: 'tg_sentence200', icon: '書', name: '書記官', desc: '短文を累計200文クリア', group: 'tg_a' },
+    { id: 'kana500', icon: '仮', name: 'かな極め', desc: 'かな段階で累計500枚', group: 'tg_a' },
+    { id: 'word1500', icon: '辞', name: '辞書', desc: '単語段階で累計1,500枚', group: 'tg_a' },
+    { id: 'digit150', icon: '電', name: '計算撃ち', desc: '数字・記号入りを累計150枚', group: 'tg_a' },
+    { id: 'digit300', icon: '機', name: '機械仕掛け', desc: '数字・記号入りを累計300枚', group: 'tg_a' },
+    { id: 'perfect30', icon: '皇', name: '黄金王', desc: '金色の的を累計30枚倒す', group: 'tg_a' },
+    { id: 'tgAcc98', icon: '神', name: '神業の精度', desc: '的撃ち1ゲームで正解率98%以上（50枚以上）', group: 'tg_a' },
+    { id: 'tgGames150', icon: '常', name: '的撃ち常連', desc: '的撃ちを150回プレイ', group: 'tg_a' },
+    { id: 'meta15', icon: '集', name: 'コレクター', desc: 'バッジを15個集める', group: 'special' },
+    { id: 'meta30', icon: '蒐', name: '大コレクター', desc: 'バッジを30個集める', group: 'special' },
+    { id: 'meta50', icon: '宝', name: '宝物庫', desc: 'バッジを50個集める', group: 'special' },
+    { id: 'meta70', icon: '殿', name: '殿堂入り', desc: 'バッジを70個集める', group: 'special' },
+    { id: 'allrounder', icon: '双', name: '二刀流', desc: '決闘と的撃ちを各10回以上プレイ', group: 'special' }
   ];
 
   function lsGet(key, fallback) {
@@ -4750,7 +4851,7 @@
   }
 
   let unlockedBadges = new Set(lsGet(LS_BADGES, []));
-  let stats = Object.assign({ totalKills: 0, totalBoss: 0, games: 0, targetHits: 0, targetSentences: 0 }, lsGet(LS_STATS, {}));
+  let stats = Object.assign({ totalKills: 0, totalBoss: 0, games: 0, targetHits: 0, targetSentences: 0, targetGames: 0, digitHits: 0, perfects: 0, wordHits: 0, kanaHits: 0, letterHits: 0 }, lsGet(LS_STATS, {}));
   let resultSnapshot = null;
 
   function saveStats() { lsSet(LS_STATS, stats); }
@@ -4782,30 +4883,65 @@
     unlockedBadges.add(id);
     lsSet(LS_BADGES, Array.from(unlockedBadges));
     showBadgeToast(def);
+    if (!id.startsWith('meta')) {
+      const c = unlockedBadges.size;
+      if (c >= 15) unlockBadge('meta15');
+      if (c >= 30) unlockBadge('meta30');
+      if (c >= 50) unlockBadge('meta50');
+      if (c >= 70) unlockBadge('meta70');
+    }
+    if ((stats.games || 0) >= 10 && (stats.targetGames || 0) >= 10) unlockBadge('allrounder');
   }
 
   function addTotalKills(n) {
     stats.totalKills += n;
     saveStats();
     unlockBadge('first1');
+    if (stats.totalKills >= 10) unlockBadge('kills10');
     if (stats.totalKills >= 50) unlockBadge('kills50');
+    if (stats.totalKills >= 100) unlockBadge('kills100');
     if (stats.totalKills >= 200) unlockBadge('kills200');
+    if (stats.totalKills >= 300) unlockBadge('kills300');
+    if (stats.totalKills >= 500) unlockBadge('kills500');
+    if (stats.totalKills >= 750) unlockBadge('kills750');
+    if (stats.totalKills >= 1000) unlockBadge('kills1000');
   }
 
   function addTotalBoss(n) {
     stats.totalBoss += n;
     saveStats();
     if (stats.totalBoss >= 3) unlockBadge('boss3');
+    if (stats.totalBoss >= 10) unlockBadge('boss10');
+    if (stats.totalBoss >= 25) unlockBadge('boss25');
+    if (stats.totalBoss >= 50) unlockBadge('boss50');
+    if (stats.totalBoss >= 100) unlockBadge('boss100');
   }
 
   function checkComboBadges() {
     if (combo >= 10) unlockBadge('combo10');
+    if (combo >= 20) unlockBadge('combo20');
     if (combo >= 30) unlockBadge('combo30');
     if (combo >= 50) unlockBadge('combo50');
+    if (combo >= 75) unlockBadge('combo75');
+    if (combo >= 100) unlockBadge('combo100');
+    if (combo >= 150) unlockBadge('combo150');
+  }
+
+  function openBadgeDetail(def) {
+    const got = unlockedBadges.has(def.id);
+    document.getElementById('badge-detail-medal').textContent = got ? def.icon : '？';
+    document.getElementById('badge-detail-medal').className = 'badge-detail-medal' + (got ? ' got' : '');
+    document.getElementById('badge-detail-name').textContent = def.name;
+    document.getElementById('badge-detail-state').textContent = got ? '獲得済み' : '未獲得';
+    document.getElementById('badge-detail-state').className = 'badge-detail-state' + (got ? ' got' : '');
+    document.getElementById('badge-detail-cond').textContent = def.desc;
+    document.getElementById('modal-badge').classList.add('open');
   }
 
   function renderBadges() {
     badgeGrid.innerHTML = '';
+    const cntEl = document.getElementById('badge-count');
+    if (cntEl) cntEl.textContent = '獲得 ' + unlockedBadges.size + ' / ' + BADGE_DEFS.length;
     let lastGroup = null;
     for (const def of BADGE_DEFS) {
       const grp = def.group || 'duel';
@@ -4813,12 +4949,13 @@
         lastGroup = grp;
         const h = document.createElement('div');
         h.className = 'badge-group-title';
-        h.textContent = grp === 'target' ? '的撃ちバッジ' : '決闘バッジ';
+        h.textContent = ({ duel_b: '決闘バッジ・初級', duel_n: '決闘バッジ・普通', duel_a: '決闘バッジ・上級', tg_b: '的撃ちバッジ・初級', tg_n: '的撃ちバッジ・普通', tg_a: '的撃ちバッジ・上級', special: '特別バッジ' })[grp] || 'バッジ';
         badgeGrid.appendChild(h);
       }
       const got = unlockedBadges.has(def.id);
       const card = document.createElement('div');
       card.className = got ? 'badge-card got' : 'badge-card locked';
+      card.addEventListener('click', () => openBadgeDetail(def));
       card.innerHTML = `
         <div class="badge-medal">${got ? def.icon : '？'}</div>
         <div class="badge-name">${def.name}</div>
@@ -5001,6 +5138,8 @@
     renderProfiles();
   }
   profileNameInput.addEventListener('click', () => profileNameInput.select());
+  document.getElementById('btn-badge-close').addEventListener('click', () => document.getElementById('modal-badge').classList.remove('open'));
+  document.getElementById('modal-badge').addEventListener('click', (e) => { if (e.target.id === 'modal-badge') e.currentTarget.classList.remove('open'); });
   document.getElementById('btn-profile-add-ok').addEventListener('click', () => {
     const name = (profileNameInput.value || '').trim().slice(0, 8);
     if (!name) return;
@@ -5332,6 +5471,8 @@
       spawnCasing(cur.el.parentElement, cur.el.offsetLeft + cur.el.offsetWidth / 2, cur.el.parentElement.clientHeight - 16);
     }
     TG.hits++;
+    if (cur.el && cur.el.classList.contains('gold')) TG.perfectHits = (TG.perfectHits || 0) + 1;
+    if (cur.data && /[0-9！？!?]/.test(cur.data.display || '')) TG.digitHits = (TG.digitHits || 0) + 1;
     if (TG.stage === 'word' && TG.wordState) {
       TG.wordState.done++;
       if (TG.wordState.done >= TG.wordState.units.length) {
@@ -5502,7 +5643,7 @@
 
   function startTargetGame() {
     TG.format = tgCfg.format; TG.stage = tgCfg.stage; TG.guide = tgCfg.guide;
-    TG.hits = 0; TG.score = 0; TG.miss = 0; TG.correct = 0; TG.totalTyped = 0;
+    TG.hits = 0; TG.score = 0; TG.miss = 0; TG.correct = 0; TG.totalTyped = 0; TG.digitHits = 0; TG.perfectHits = 0;
     TG.missLeft = 3; TG.sentences = 0; TG.keyMiss = {}; TG.finished = false; TG.awaitEnter = false;
     TG.words = 0; TG.wordState = null; TG.wordUnitCount = 0; TG.kanaState = null;
     TG.targets = []; TG.current = null; TG._pacedTarget = null; TG.curStartAt = 0; TG.curFirstKeyAt = 0; TG.curLastKeyAt = 0; TG.curKeys = 0;
@@ -5578,22 +5719,62 @@
     if (quit && TG.hits === 0) { showScreen('tgsetup'); return; }
     playVoice(TG.format === 'c20' && !quit ? 'clear' : 'finish');
     stats.targetHits = (stats.targetHits || 0) + TG.hits;
+    stats.targetGames = (stats.targetGames || 0) + 1;
+    stats.digitHits = (stats.digitHits || 0) + (TG.digitHits || 0);
+    stats.perfects = (stats.perfects || 0) + (TG.perfectHits || 0);
     if (TG.stage === 'sentence') stats.targetSentences = (stats.targetSentences || 0) + TG.sentences;
+    if (TG.stage === 'word') stats.wordHits = (stats.wordHits || 0) + TG.hits;
+    if (TG.stage === 'kana') stats.kanaHits = (stats.kanaHits || 0) + TG.hits;
+    if (TG.stage === 'letter') stats.letterHits = (stats.letterHits || 0) + TG.hits;
     if (TG.hits >= 1) unlockBadge('tg_first');
+    if (stats.targetHits >= 100) unlockBadge('tgHits100');
+    if (stats.targetHits >= 300) unlockBadge('tgHits300');
+    if (stats.targetHits >= 1000) unlockBadge('tgHits1000');
+    if (stats.targetHits >= 3000) unlockBadge('tgHits3000');
+    if (stats.targetGames >= 10) unlockBadge('tgGames10');
+    if (stats.targetGames >= 50) unlockBadge('tgGames50');
+    if (stats.targetGames >= 150) unlockBadge('tgGames150');
+    if ((stats.wordHits || 0) >= 100) unlockBadge('word100');
+    if ((stats.wordHits || 0) >= 500) unlockBadge('word500');
+    if ((stats.wordHits || 0) >= 1500) unlockBadge('word1500');
+    if ((stats.kanaHits || 0) >= 100) unlockBadge('kana100');
+    if ((stats.kanaHits || 0) >= 500) unlockBadge('kana500');
+    if ((stats.letterHits || 0) >= 200) unlockBadge('letter200');
+    if ((stats.digitHits || 0) >= 10) unlockBadge('digit10');
+    if ((stats.digitHits || 0) >= 50) unlockBadge('digit50');
+    if ((stats.digitHits || 0) >= 150) unlockBadge('digit150');
+    if ((stats.digitHits || 0) >= 300) unlockBadge('digit300');
+    if ((stats.perfects || 0) >= 1) unlockBadge('perfect1');
+    if ((stats.perfects || 0) >= 10) unlockBadge('perfect10');
+    if ((stats.perfects || 0) >= 30) unlockBadge('perfect30');
     if (TG.format === 'ta') {
       if (TG.hits >= 20) unlockBadge('tg_ta20');
       if (TG.hits >= 35) unlockBadge('tg_ta35');
+      if (TG.hits >= 50) unlockBadge('tg_ta50');
+      if (TG.hits >= 70) unlockBadge('tg_ta70');
+      if (TG.hits >= 85) unlockBadge('tg_ta85');
     }
     if (TG.format === 'c20') {
       const sec = TG.elapsedMs / 1000;
+      if (TG.hits >= 20) unlockBadge('tg_c20_clear');
       if (TG.hits >= 20 && sec <= 60) unlockBadge('tg_c20_60');
       if (TG.hits >= 20 && sec <= 40) unlockBadge('tg_c20_40');
+      if (TG.hits >= 20 && sec <= 30) unlockBadge('tg_c20_30');
     }
     if (TG.format === 'sv') {
       if (TG.hits >= 20) unlockBadge('tg_sv20');
       if (TG.hits >= 40) unlockBadge('tg_sv40');
+      if (TG.hits >= 60) unlockBadge('tg_sv60');
+      if (TG.hits >= 100) unlockBadge('tg_sv100');
+      if (TG.hits >= 150) unlockBadge('tg_sv150');
     }
+    if ((stats.targetSentences || 0) >= 10) unlockBadge('tg_sentence10');
     if ((stats.targetSentences || 0) >= 50) unlockBadge('tg_sentence');
+    if ((stats.targetSentences || 0) >= 100) unlockBadge('tg_sentence100');
+    if ((stats.targetSentences || 0) >= 200) unlockBadge('tg_sentence200');
+    const tgAcc = TG.totalTyped ? ((TG.totalTyped - (TG.miss || 0)) / TG.totalTyped) * 100 : 0;
+    if (TG.hits >= 30 && tgAcc >= 90) unlockBadge('tgAcc90');
+    if (TG.hits >= 50 && tgAcc >= 98) unlockBadge('tgAcc98');
     saveStats();
     const acc = TG.totalTyped ? Math.round(TG.correct / TG.totalTyped * 100) : 100;
     const minutes = Math.max(TG.elapsedMs / 60000, 1 / 600);
@@ -5757,7 +5938,7 @@
 </style>
 <script>
 (function () {
-  var VER = 33;
+  var VER = 34;
   function check() {
     if (!('fetch' in window)) return;
     fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
