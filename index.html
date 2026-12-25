@@ -2166,7 +2166,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v29</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v30</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -5429,5 +5429,37 @@
       window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
     }
   </script>
+
+<div id="update-banner"><span>新しいバージョンがあります</span><button type="button" id="update-btn">更新する</button></div>
+<style>
+#update-banner { position: fixed; top: 10px; left: 50%; transform: translate(-50%, -80px); z-index: 9999; display: flex; align-items: center; gap: 10px; background: #2b1608; color: #ffe9bd; border: 2px solid #ffb84d; border-radius: 999px; padding: 8px 10px 8px 16px; font-size: 13.5px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.5); transition: transform .35s ease; }
+#update-banner.show { transform: translate(-50%, 0); }
+#update-btn { background: #ffb84d; color: #40260d; border: none; border-radius: 999px; padding: 7px 16px; font-size: 13.5px; font-weight: 900; cursor: pointer; }
+</style>
+<script>
+(function () {
+  var VER = 30;
+  function check() {
+    if (!('fetch' in window)) return;
+    fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/gunman2-v(\d+)/);
+      if (m && parseInt(m[1], 10) > VER) document.getElementById('update-banner').classList.add('show');
+    }).catch(function () {});
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {});
+  }
+  window.addEventListener('load', function () { setTimeout(check, 1200); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  document.getElementById('update-btn').addEventListener('click', function () {
+    var done = function () { location.reload(); };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+      }).then(function () {
+        if (window.caches) return caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); });
+      }).then(done).catch(done);
+    } else done();
+  });
+})();
+</script>
 </body>
 </html>

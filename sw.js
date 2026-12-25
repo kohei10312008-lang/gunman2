@@ -1,5 +1,5 @@
-/* タイピングガンマン2 Service Worker (v29) */
-const CACHE = 'gunman2-v29';
+/* タイピングガンマン2 Service Worker (v30) */
+const CACHE = 'gunman2-v30';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -15,6 +15,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
   /* Page documents are network-first so an installed app always picks up the
      latest version on the next launch; the cache is only an offline fallback. */
   const isDoc = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
