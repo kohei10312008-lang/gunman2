@@ -2270,7 +2270,7 @@
       <div class="profile-bar">
         <div class="profile-label">プレイヤー（タップで切替・変更）</div>
         <div class="profile-chips" id="profile-chips"></div>
-        <div class="ver-label">タイピングガンマン2 完成版 v36</div>
+        <div class="ver-label">タイピングガンマン2 完成版 v37</div>
         <div class="profile-add" id="profile-add" style="display:none;">
           <input type="text" id="profile-name-input" maxlength="8" placeholder="なまえ（8文字まで）" autocomplete="off">
           <button type="button" id="btn-profile-add-ok" class="btn-secondary">追加</button>
@@ -4452,7 +4452,7 @@
 
     for (let i = 0; i < raw.length; i++) {
       const c = raw[i];
-      if (/^[a-zA-Z]$/.test(c)) {
+      if (/^[\x21-\x7E ]$/.test(c)) {
         handledAscii = true;
         processChar(c.toLowerCase());
       } else if (!/\s/.test(c)) {
@@ -4473,7 +4473,7 @@
     if (state !== 'playing') return;
     if (document.activeElement === typeInput) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+    if (e.key.length === 1 && /^[\x21-\x7E ]$/.test(e.key)) {
       e.preventDefault();
       SFX.ensure();
       processChar(e.key.toLowerCase());
@@ -6018,7 +6018,7 @@
 </style>
 <script>
 (function () {
-  var VER = 36;
+  var VER = 37;
   function check() {
     if (!('fetch' in window)) return;
     fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
